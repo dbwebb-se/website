@@ -91,11 +91,11 @@ Vi behöver servrar för att driftsätta projektet och ska använda oss av [Azur
 
 Läs [instruktionen till kursmoment 02](./kmom02).
 
-### Kmom03: Continuous Security + valfritt verktyg {#kmom03}
+### Kmom03: Continuous Security och DAST {#kmom03}
 
 Devops handlar om att brygga kommunikationsbarriärer, det är stort fokus på development och operations teams men även security behöver inkluderas för att det ska bli ett bra resultat. I detta kursmoment ska vi kolla på hur vi kan inkludera säkerhet i hela utvecklingsprocessen, så att alla blir ansvariga för säkerhet i ett projekt.
 
-Ni får också själva välja ett verktyg ni vill testa integrera i er Microblog. Det ska resultera i en teknisk rapport där ni förklarar hur man kan integrera verktyget och hur det hänger ihop med devops.
+Ni skannar också er driftsatta Microblog med DAST-verktyget Scale Scan, bedömer fynden och åtgärdar några av dem.
 
 Läs [instruktionen till kursmoment 03](./kmom03).
 

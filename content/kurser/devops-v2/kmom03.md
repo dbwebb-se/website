@@ -2,6 +2,7 @@
 author:
   - aar
 revision:
+    "2026-11-30": "(G, aar) DAST med Scale Scan ersätter valfritt verktyg."
     "2026-10-19": "(F, aar) Om att köra om 10-first-minutes på servrar som redan är körda."
     "2026-10-18": "(E, aar) Rad om att Trivy-delen är större än de andra verktygen."
     "2026-10-09": "(D, aar) Tre VM's, security groups och SSH konfiguration som Ansible kod, Trivy tips."
@@ -10,11 +11,9 @@ revision:
     "2023-11-17": "(A, aar) Första versionen."
 ...
 
-# Kmom03: DevSecOps och valfritt verktyg
+# Kmom03: DevSecOps
 
 Devops handlar om att brygga kommunikationsbarriärer, det är stort fokus på development och operations teams men även security behöver inkluderas för att det ska bli ett bra resultat. I detta kursmoment ska vi kolla på hur vi kan inkludera säkerhet i hela utvecklingsprocessen, så att alla blir ansvariga för säkerhet i ett projekt.
-
-Ni ska också välja ett valfritt verktyg att undersöka hur det funkar och passar in i devops.
 
 <!-- more -->
 
@@ -87,7 +86,7 @@ Static/Dynamic/Interactive Application Security Testing syftat på olika ställe
 - [SAST vs. DAST](https://www.blackduck.com/blog/sast-vs-dast-difference/) för en jämförelse av de två och vad de är bra på.
 - [Interactive Application Security Testing](https://snyk.io/learn/application-security/iast-interactive-application-security-testing/).
 
-I uppgifter ska ni använda [Bandit](https://github.com/PyCQA/bandit) för SAST. Vi skippar DAST. Ett vanligt verktyg för DAST är [Zap](https://www.zaproxy.org/). Det hade hittat förbättringar i er Nginx config. Om någon vill testa så har Mozilla ett [blogginlägg](https://blog.mozilla.org/security/2017/01/25/setting-a-baseline-for-web-security-controls/) där de förklarar hur ni kan köra Zap med baseline testerna mot er produktionsmiljö.
+I uppgifterna använder ni [Bandit](https://github.com/PyCQA/bandit) för SAST och Scale Scan för DAST. En DAST-skanner testar den körande applikationen utifrån, så som en angripare ser den: HTTP-svar, headers, cookies och vilka bibliotek som skickas till webbläsaren. Trivy ser Python-paketen och imagen men inte det som webbläsaren laddar från en CDN, och Bandit ser bara er egen kod. Därför hittar verktygen olika saker. [ZAP](https://www.zaproxy.org/) är ett öppet DAST-verktyg om ni vill jämföra.
 
 ### Infrastruktur Security {#infrastruktur}
 
@@ -167,42 +166,44 @@ Det är inte bara vår kod som behöver vara säker, även vår CI/CD infrastruk
 1. Uppdatera Ansible rollen `10-first-minutes` så att alla servrar använder den rekommenderade SSH konfigurationen, se [SSH](#ssh).
     - Kontrollera att ni kan logga in som `deploy` med er nyckel och att `ssh azureuser@<ip>` och inloggning med lösenord nekas.
 
+1. Kör en DAST-skanning med Scale Scan mot er produktion, sortera fynden och åtgärda minst tre, se [DAST](#dast). Starta skanningen tidigt, den kan stå i kö 1-2 timmar.
 
 
-## Valfritt verktyg uppgift {#valfritt}
 
-Välj ut ett valfritt verktyg som relaterar till devops och skriv en teknisk studie, likt den som görs i [vteams](https://dbwebb.se/kurser/vteam-v1/tekniska-rapporter), om hur man kan använda verktyget i Microblog.
+## DAST med Scale Scan {#dast}
 
-Studien ska bestå av fyra delar.
+Ni ska skanna er egen driftsatta Microblog med Scale Scan och hantera resultatet. Instruktioner för hur ni loggar in och startar en skanning finns i anslaget på Canvas. Skanna bara er egen miljö.
 
-- Förklara vad verktyget är och vad det gör.
-- Instruktioner på hur man inkorporerar verktyget i Microblog.
-- Reflektera över hur verktyget passar in i och relaterar till devops.
-- Skicka med screenshots på hur programmet funkar.
+[INFO]
+När ni startar en skanning kan den stå i kö i 1-2 timmar innan den börjar köra. Det är normalt, vänta bara. Starta därför skanningen i god tid och gör andra uppgifter under tiden.
+[/INFO]
 
-Skapa **inte** ett eget repo för studien utan uppdatera koden i ert repo så verktyget fungerar för er och skapa ett dokument eller en ny README fil med er text.
+Resultatet från en skanning innehåller ofta fler fynd än det finns problem. Verktyget jämför till exempel versionen i `Server`-headern (`nginx/1.24.0 (Ubuntu)`) med en CVE-databas, och kan då rapportera tiotals Nginx-sårbarheter. Ubuntu bakåtportar säkerhetsfixar utan att ändra versionsnumret, så många av dem är troligen falsklarm. Andra fynd är riktiga och går att åtgärda, till exempel saknade headers, cookies utan `Secure` och gamla versioner av Bootstrap och jQuery.
 
-## Exempel på verktyg {#exempel}
+### Är CVE:n redan fixad? {#cve-check}
 
-Ni kan testa en mer avancerad CD strategi (det är inte ett verktyg direkt men det funkar ändå) eller Log management verktyget Loki. Via Github student pack får ni tillgång till många relevant verktyg, här är exempel på några jag hittade när jag kollade:
+Skanningen ger ofta 25-30 Nginx-fynd. Ni ska inte gå igenom alla. Välj ut några och ta för var och en reda på om er version faktiskt är sårbar. Så här gör ni:
 
-- New relic
-- Datadog
-- Sentry
-- Lambdatest
-- Blackfire.io
-- Honeybadge
-- Doppler
-- ConfigCAT
+1. Ta reda på det fullständiga paketnumret på servern med `dpkg -s nginx | grep Version`. Det ser ut som `1.24.0-2ubuntu7.x`. `nginx -v` visar bara `1.24.0`, och det är det verktyget ser.
+1. Öppna `https://ubuntu.com/security/CVE-<år>-<nummer>` med CVE-numret från fyndet. Titta på raden för er Ubuntu-release (24.04 heter *noble*) under paketet `nginx`:
+    - *Released (1.24.0-2ubuntu7.x)*: fixad i den paketversionen. Är er installerade version samma eller nyare är fyndet ett falsklarm.
+    - *Not affected*: Ubuntus paket är inte sårbart. Falsklarm.
+    - *Needed*: en fix väntar men är inte släppt. Fyndet är riktigt, åtgärda det på annat sätt eller acceptera risken och motivera.
+    - *Ignored* eller *Deferred*: Ubuntu har valt att inte rätta det. Förklara varför ni accepterar det.
+1. Kontrollera i paketets changelog med `apt changelog nginx | grep CVE-<år>-<nummer>`. Där står de CVE:er som paketet har rättat.
+1. Uppdatera servern först (`apt update` och `apt list --upgradable`). Ett fynd är bara ett falsklarm om servern är uppdaterad, annars kan fixen finnas men inte vara installerad.
 
-Det går också bra att välja något helt annat verktyg, så länge ni kan relatera det till devops.
+Uppgiften:
 
-**Obs!** välj inte prometheus eller grafana. Vi kommer använda de i nästa kursmoment.
+1. Kör en skanning mot er produktionsmiljö.
+1. Sortera fynden i *åtgärda*, *falsklarm* och *acceptera*. Hitta tre fynd för varje kategori och motivera i redovisningen varför de hör hemma där. För Nginx-fynden, se [Är CVE:n redan fixad?](#cve-check).
+1. Åtgärda minst tre fynd i er kod eller Ansible-konfiguration. Förslag: `X-Frame-Options` och `X-Content-Type-Options` i Nginx-konfigurationen, cookie-inställningarna i Flask, `server_tokens off`.
+1. Kör en ny skanning och jämför före och efter.
 
 ## Resultat & Redovisning {#resultat_redovisning}
 
 [INFO]
-På Canvas är detta en gruppinlämning. Svara på frågorna tillsammans och skicka med en länk till er tekniska rapport.
+På Canvas är detta en gruppinlämning. Svara på frågorna tillsammans.
 [/INFO]
 Se till att följande frågor besvaras i texten:
 
@@ -213,5 +214,9 @@ Se till att följande frågor besvaras i texten:
 1. Hur skulle ni definiera DevSecOps och dess roll inom devops?
 
 1. Var skulle ni säga att vi har den största säkerhets risken i vårt system och infrastruktur?
+
+1. Vilka fynd från Scale Scan bedömde ni som falsklarm, och hur resonerade ni?
+
+1. Vad hittade DAST-skanningen som Trivy och Bandit inte såg, och tvärtom?
 
 1. Hur var storleken på kursmomentet? Var det lagom, för mycket eller för lite?

@@ -35,6 +35,7 @@ COPY docker/error_reporting.php config/error_reporting.php
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-prod.ini
 COPY docker/prepend.php /usr/local/lib/prepend.php
 COPY docker/apache.conf /etc/apache2/sites-enabled/000-dbwebb.conf
+COPY docker/mpm_prefork.conf /etc/apache2/mods-available/mpm_prefork.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # cimage: production mode (development mode prints PHP 8 deprecations into the image stream) and

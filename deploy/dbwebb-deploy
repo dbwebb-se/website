@@ -51,7 +51,13 @@ healthy() {
 run dbwebb:new
 if healthy; then
     docker tag dbwebb:new dbwebb:local
+    # Every CD deploy pulls $IMAGE:<sha> and the tag stays behind (2 GB each); keep only the running and
+    # the previous image, and build cache from manual builds older than a week.
+    keep="$(docker image inspect -f '{{.Id}}' dbwebb:local dbwebb:prev 2>/dev/null || true)"
+    docker images --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' "$IMAGE" |
+        while read -r ref id; do grep -qxF "$id" <<<"$keep" || docker rmi "$ref" >/dev/null || true; done
     docker image prune -f >/dev/null
+    docker builder prune -f --filter until=168h >/dev/null || true
     echo "Deployed ${1:-$(git rev-parse HEAD)} as $(docker image inspect -f '{{.Id}}' dbwebb:local | cut -c8-19)"
 else
     echo "New container not healthy, rolling back" >&2

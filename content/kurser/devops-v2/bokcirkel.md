@@ -87,7 +87,7 @@ På sista mötet ska vi utöver de saker som vi har pratat om på de andra träf
 <!-- Tog bort frågan för att Effective devops nämner inte direkt mätvärden. Är nog mer i devops handbook. -->
 - Fanns det delar i boken ni inte håller med om? Förklara er ståndpunkt.
 - Vilka utmaningar som finna när man implementerar DevOps på en arbetsplats presenterar boken? Hur överkommer man utmaningarna?
-- Hur lyfter boken vikten av samarbete och tvärfunktionella samarbeten?
+<!-- - Hur lyfter boken vikten av samarbete och tvärfunktionella samarbeten? -->
 - Reflektera över hur boken har påverkat er förståelse av DevOps och dess potentiella påverkan på er framtida karriär.
 
 
